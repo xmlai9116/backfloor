@@ -1,0 +1,98 @@
+@startuml c3k2_cmunext_variant
+!theme plain
+skinparam monochrome false
+skinparam backgroundColor white
+skinparam rectangleBorderColor black
+skinparam rectangleBorderThickness 2
+skinparam rectangleFontColor black
+skinparam rectangleFontSize 11
+skinparam rectangleStereotypeFontColor red
+skinparam rectangleStereotypeFontSize 9
+skinparam arrowColor black
+skinparam arrowThickness 2
+
+title C3k2-CMUNeXt Variant Network Architecture\n(Enhanced Layer 22 only)
+
+rectangle "输入图像 (640×640×3)" as input #lightblue
+
+rectangle "Backbone (Layers 0-9) - 无修改" as backbone #lightgreen {
+  rectangle "Layer 0-1: Conv Stem\n3→16→32 channels" as layer01
+  rectangle "Layer 2: C3k2 (1st)\n32→64 channels" as layer2
+  rectangle "Layer 3: Conv (Downsample)\n64→64, stride=2" as layer3
+  rectangle "Layer 4: C3k2 (2nd)\n64→128 channels" as layer4
+  rectangle "Layer 5: Conv (Downsample)\n128→128, stride=2" as layer5
+  rectangle "Layer 6: C3k2 (3rd)\n128→128 channels" as layer6
+  rectangle "Layer 7: Conv (Downsample)\n128→256, stride=2" as layer7
+  rectangle "Layer 8: C3k2 (4th)\n256→256 channels" as layer8
+  rectangle "Layer 9: SPPF\n256→256 channels" as layer9
+  
+  layer01 -down-> layer2
+  layer2 -down-> layer3
+  layer3 -down-> layer4
+  layer4 -down-> layer5
+  layer5 -down-> layer6
+  layer6 -down-> layer7
+  layer7 -down-> layer8
+  layer8 -down-> layer9
+}
+
+rectangle "Enhanced Neck (Layers 10-22)" as neck #lightyellow {
+  rectangle "Layer 10: C2PSA\n256→256 channels" as layer10
+  rectangle "Layer 11-12: Upsample + Concat" as layer1112
+  rectangle "Layer 13: C3k2 (5th)" as layer13
+  rectangle "Layer 14-15: Upsample + Concat" as layer1415
+  rectangle "Layer 16: C3k2 (6th)" as layer16
+  rectangle "Layer 17-18: Conv + Concat" as layer1718
+  rectangle "Layer 19: C3k2 (7th)" as layer19
+  rectangle "Layer 20-21: Conv + Concat" as layer2021
+  
+  rectangle "★ Layer 22: C3k2_CMUNeXt Enhanced\n384→256 channels" as layer22 <<ENHANCED>> {
+    rectangle "C3k2_CMUNeXt模块详细结构" as cmunext_detail #fff2cc {
+      rectangle "Conv1×1\n(384→192)" as conv1x1_split1
+      rectangle "Conv1×1\n(384→192)" as conv1x1_split2
+      
+      rectangle "CMUNeXt Block" as cmunext_block #dae8fc {
+        rectangle "DWConv 9×9 (自适应大核)" as dwconv #f8cecc
+        rectangle "BatchNorm + GELU" as bn_gelu1
+        rectangle "Conv1×1 Expand (6x)\n192→1152→192" as expand_project #e1d5e7
+        rectangle "Residual Connection" as residual #e1d5e7
+        
+        dwconv -down-> bn_gelu1
+        bn_gelu1 -down-> expand_project
+        expand_project -right-> residual
+      }
+      
+      rectangle "Concatenate" as concat
+      rectangle "Conv1×1 (output)\n384→256 channels" as conv1x1_output
+      
+      conv1x1_split1 -down-> cmunext_block
+      conv1x1_split2 -down-> concat
+      cmunext_block -down-> concat
+      concat -down-> conv1x1_output
+    }
+  }
+  
+  layer10 -down-> layer1112
+  layer1112 -down-> layer13
+  layer13 -down-> layer1415
+  layer1415 -down-> layer16
+  layer16 -down-> layer1718
+  layer1718 -down-> layer19
+  layer19 -down-> layer2021
+  layer2021 -down-> layer22
+}
+
+rectangle "Detection Head (Layer 23)" as head #lightcoral {
+  rectangle "Layer 23: Detect\n(受益于CMUNeXt增强特征)" as layer23 
+}
+
+rectangle "输出: [25类别概率, 边界框坐标, 置信度分数]" as output #lightblue
+
+input -down-> backbone
+backbone -down-> neck
+neck -down-> head
+head -down-> output
+
+note right of layer22 : 关键增强层：\n- 9×9大核深度卷积\n- 反向瓶颈设计(6x扩展)\n- 大感受野特征提取\n- 高效梯度流
+
+@enduml

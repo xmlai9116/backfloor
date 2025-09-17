@@ -1,0 +1,26 @@
+@startuml
+!theme plain
+skinparam backgroundColor white
+skinparam rectangleBorderColor black
+
+title Combined Variant Architecture
+
+rectangle "Input\n(640x640x3)" as input #lightblue
+rectangle "Backbone\n(Layers 0-9)" as backbone #lightgreen
+rectangle "C2f_SimAM\n(Layer 10)" as layer10 #orange
+rectangle "Standard Neck\n(Layers 11-21)" as neck #lightyellow
+rectangle "C3k2_CMUNeXt\n(Layer 22)" as layer22 #orange
+rectangle "Detection Head\n(Layer 23)" as head #lightcoral
+rectangle "Output\n(Classes+Boxes)" as output #lightblue
+
+input --> backbone
+backbone --> layer10
+layer10 --> neck
+neck --> layer22
+layer22 --> head
+head --> output
+
+note right of layer10 : SimAM Attention
+note right of layer22 : Large Kernel Conv
+
+@enduml

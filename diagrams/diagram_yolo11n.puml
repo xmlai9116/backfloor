@@ -1,0 +1,72 @@
+@startuml yolo11n_overview_improved
+!theme plain
+skinparam monochrome false
+skinparam backgroundColor white
+skinparam rectangleBorderColor black
+skinparam rectangleBorderThickness 2
+skinparam rectangleFontColor black
+skinparam rectangleFontSize 12
+skinparam rectangleStereotypeFontColor red
+skinparam rectangleStereotypeFontSize 10
+skinparam arrowColor black
+skinparam arrowThickness 2
+
+title YOLO11n Network Architecture (Total 24 Layers)
+
+rectangle "输入图像 (640×640×3)" as input #lightblue
+
+rectangle "Backbone (Layers 0-9)" as backbone #lightgreen {
+  rectangle "Layer 0-1: Conv (Stem)\n3→16→32 channels" as layer01
+  rectangle "Layer 2: C3k2 (1st C3k2)\n32→64 channels" as layer2
+  rectangle "Layer 3: Conv (Downsample)\n64→64, stride=2" as layer3
+  rectangle "Layer 4: C3k2 (2nd C3k2)\n64→128 channels" as layer4
+  rectangle "Layer 5: Conv (Downsample)\n128→128, stride=2" as layer5
+  rectangle "Layer 6: C3k2 (3rd C3k2)\n128→128 channels" as layer6
+  rectangle "Layer 7: Conv (Downsample)\n128→256, stride=2" as layer7
+  rectangle "Layer 8: C3k2 (4th C3k2)\n256→256 channels" as layer8
+  rectangle "Layer 9: SPPF\n256→256 channels" as layer9
+  
+  layer01 -down-> layer2
+  layer2 -down-> layer3
+  layer3 -down-> layer4
+  layer4 -down-> layer5
+  layer5 -down-> layer6
+  layer6 -down-> layer7
+  layer7 -down-> layer8
+  layer8 -down-> layer9
+}
+
+rectangle "Neck (Layers 10-22)" as neck #lightyellow {
+  rectangle "Layer 10: C2PSA → C2f_SimAM\n256→256 channels" as layer10 <<C2f_SimAM>>
+  rectangle "Layer 11-12: Upsample + Concat" as layer1112
+  rectangle "Layer 13: C3k2 (5th C3k2)" as layer13
+  rectangle "Layer 14-15: Upsample + Concat" as layer1415
+  rectangle "Layer 16: C3k2 (6th C3k2)" as layer16
+  rectangle "Layer 17-18: Conv + Concat" as layer1718
+  rectangle "Layer 19: C3k2 (7th C3k2)" as layer19
+  rectangle "Layer 20-21: Conv + Concat" as layer2021
+  rectangle "Layer 22: C3k2 → C3k2_CMUNeXt\n384→256 channels" as layer22 <<C3k2_CMUNeXt>>
+  
+  layer10 -down-> layer1112
+  layer1112 -down-> layer13
+  layer13 -down-> layer1415
+  layer1415 -down-> layer16
+  layer16 -down-> layer1718
+  layer1718 -down-> layer19
+  layer19 -down-> layer2021
+  layer2021 -down-> layer22
+}
+
+rectangle "Head (Layer 23)" as head #lightcoral {
+  rectangle "Layer 23: Detect\n(Decoupled Detection Head)" as layer23
+}
+
+rectangle "输出: [25类别, 边界框, 置信度]" as output #lightblue
+
+input -down-> backbone
+backbone -down-> neck
+neck -down-> head
+head -down-> output
+
+@enduml
+
